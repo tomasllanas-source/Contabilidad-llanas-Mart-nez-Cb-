@@ -53,15 +53,21 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .seg button{font:500 13px var(--f-body);border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:20px;padding:6px 14px;cursor:pointer}
 .seg button[aria-pressed="true"]{border-color:var(--fg);background:var(--fg);color:var(--surface)}
 
-.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:5px}
+.tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:5px}
 .tab{font:600 14px var(--f-body);border:0;border-radius:8px;padding:10px 4px;background:transparent;color:var(--muted);cursor:pointer;min-width:0}
 .tab small{display:block;font-weight:400;font-size:11px}
 .tab[aria-selected="true"]{background:var(--fg);color:var(--surface)}
 .tab[aria-selected="true"].t-caja{background:var(--elab);color:var(--elab-ink)}
 .tab[aria-selected="true"].t-gas{background:var(--accent);color:var(--accent-ink)}
-@media (max-width:480px){.tabs{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:480px){.tabs{grid-template-columns:repeat(4,1fr)}}
 .tab[aria-selected="true"].t-ban{background:var(--bank);color:var(--bank-ink)}
 .tab[aria-selected="true"].t-per{background:var(--pers);color:var(--pers-ink)}
+.tab[aria-selected="true"].t-hac{background:var(--warn);color:var(--surface)}
+.btn.naranja{background:var(--warn);border-color:var(--warn);color:var(--surface)}
+.cb .bar i.hac{background:var(--warn)}
+.tick.h input{accent-color:var(--warn)}
+.tick.h.on{border-color:var(--warn);background:var(--warn-soft)}
+.chips.h button{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
 .btn.morado{background:var(--pers);border-color:var(--pers);color:var(--pers-ink)}
 .badge.per{background:var(--pers-soft);border-color:var(--pers);color:var(--pers)}
 .cb .bar i.per{background:var(--pers)}
@@ -246,6 +252,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
     <button class="tab t-gas" role="tab" id="tab-g" aria-selected="false">Gastos<small>Facturas y pagos</small></button>
     <button class="tab t-ban" role="tab" id="tab-b" aria-selected="false">Banco<small>Tributos y sueldos</small></button>
     <button class="tab t-per" role="tab" id="tab-p" aria-selected="false">Personal<small>Fuera de empresa</small></button>
+    <button class="tab t-hac" role="tab" id="tab-h" aria-selected="false">Hacienda<small>Lo que pagas</small></button>
     <button class="tab t-arc" role="tab" id="tab-a" aria-selected="false">Archivo<small>Para el asesor</small></button>
   </div>
 
@@ -253,6 +260,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
   <div class="vista" id="v-r">
     <label class="tick" id="r-banco-w"><input type="checkbox" id="r-banco"><span>Incluir los gastos del banco<small id="r-banco-txt"></small></span></label>
     <label class="tick p" id="r-pers-w"><input type="checkbox" id="r-pers"><span>Incluir los gastos fuera de empresa<small id="r-pers-txt"></small></span></label>
+    <label class="tick h" id="r-hac-w"><input type="checkbox" id="r-hac"><span>Incluir lo de Hacienda<small id="r-hac-txt"></small></span></label>
     <section class="ticket" id="res-ticket">
       <div class="big"><span id="res-big">Dinero limpio</span><strong id="res-ben">–</strong></div>
       <div class="rows">
@@ -260,11 +268,12 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
         <div class="row"><span>Ventas <small>(con IVA)</small></span><b id="res-ing-t">–</b></div>
         <div class="row"><span><span id="res-gas-lbl">Gastos de facturas</span> <small>(sin IVA)</small></span><b id="res-gas">–</b></div>
         <div class="row"><span><span id="res-gas-lbl-t">Gastos</span> <small>(con IVA)</small></span><b id="res-gas-t">–</b></div>
-        <div class="row" id="res-ban-w"><span>Banco <small>(tributos, comisiones…)</small></span><b id="res-ban">–</b></div>
+        <div class="row" id="res-ban-w"><span>Banco <small>(comisiones, sueldos…)</small></span><b id="res-ban">–</b></div>
         <div class="row" id="res-per-w" hidden><span>Fuera de empresa <small>(gastos personales)</small></span><b id="res-per">–</b></div>
         <div class="row sub" id="res-per-efe-w" hidden><span>· pagado en efectivo</span><b id="res-per-efe">–</b></div>
         <div class="row sub" id="res-per-ban-w" hidden><span>· pagado por el banco</span><b id="res-per-ban">–</b></div>
         <div class="row sub" id="res-per-sin-w" hidden><span>· sin indicar</span><b id="res-per-sin">–</b></div>
+        <div class="row" id="res-hac-w" hidden><span>Hacienda <small>(apuntado a mano)</small></span><b id="res-hac">–</b></div>
         <div class="row tot"><span>Margen sobre ventas</span><b id="res-mar">–</b></div>
         <div class="row"><span>Días de caja apuntados</span><b id="res-dias">–</b></div>
         <div class="row"><span>Venta media por día <small>(con IVA)</small></span><b id="res-media">–</b></div>
@@ -278,7 +287,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
 
     <section class="panel">
       <h3 id="dd-tit">Día a día</h3>
-      <div class="leg"><span><s style="background:var(--elab)"></s>Cajas (ventas)</span><span><s style="background:var(--accent)"></s>Gastos</span><span class="lg-ban"><s style="background:var(--bank)"></s>Banco</span><span class="lg-per" hidden><s style="background:var(--pers)"></s>Fuera de empresa</span><span id="dd-modo">(con IVA)</span></div>
+      <div class="leg"><span><s style="background:var(--elab)"></s>Cajas (ventas)</span><span><s style="background:var(--accent)"></s>Gastos</span><span class="lg-ban"><s style="background:var(--bank)"></s>Banco</span><span class="lg-per" hidden><s style="background:var(--pers)"></s>Fuera de empresa</span><span class="lg-hac" hidden><s style="background:var(--warn)"></s>Hacienda</span><span id="dd-modo">(con IVA)</span></div>
       <div class="seg izq" id="dd-iva">
         <button type="button" data-v="total" aria-pressed="true">Con IVA</button>
         <button type="button" data-v="base" aria-pressed="false">Sin IVA</button>
@@ -289,7 +298,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
 
     <section class="panel">
       <h3>Últimos 6 meses</h3>
-      <div class="leg"><span><s style="background:var(--elab)"></s>Ventas</span><span><s style="background:var(--accent)"></s>Gastos</span><span class="lg-ban"><s style="background:var(--bank)"></s>Banco</span><span class="lg-per" hidden><s style="background:var(--pers)"></s>Fuera de empresa</span><span>(sin IVA)</span></div>
+      <div class="leg"><span><s style="background:var(--elab)"></s>Ventas</span><span><s style="background:var(--accent)"></s>Gastos</span><span class="lg-ban"><s style="background:var(--bank)"></s>Banco</span><span class="lg-per" hidden><s style="background:var(--pers)"></s>Fuera de empresa</span><span class="lg-hac" hidden><s style="background:var(--warn)"></s>Hacienda</span><span>(sin IVA)</span></div>
       <div class="chart" id="chart"></div>
     </section>
 
@@ -456,7 +465,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
   <div class="vista" id="v-b" hidden>
     <section class="panel">
       <h2 id="b-tit">Nuevo cargo del banco</h2>
-      <p class="note" style="font-size:14px">Lo que te cobran en la cuenta y no es una factura: tributos que presentas, sueldos, comisiones, seguros, préstamos…</p>
+      <p class="note" style="font-size:14px">Lo que te cobran en la cuenta y no es una factura: tributos que presentas, sueldos, comisiones, seguros, préstamos… Los «Tributos e impuestos» se quedan aquí apuntados pero no se restan en «Te queda»: lo de Hacienda lo pones a mano en su pestaña.</p>
       <div class="chips" id="b-chips"></div>
       <div class="grid2">
         <label>Fecha del cargo<input id="b-fecha" type="date"></label>
@@ -512,6 +521,27 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
     </section>
   </div>
 
+  <!-- HACIENDA -->
+  <div class="vista" id="v-h" hidden>
+    <section class="panel">
+      <h2 id="h-tit">Apuntar lo de Hacienda</h2>
+      <p class="note" style="font-size:14px">Pon a mano lo que tienes que pagar a Hacienda (IVA, IRPF, renta…). En el Resumen eliges si lo restas o no de «Te queda».</p>
+      <div class="chips h" id="h-chips"></div>
+      <div class="grid2">
+        <label>Fecha<input id="h-fecha" type="date"><span class="hint">Se resta en el periodo de esta fecha</span></label>
+        <label>Importe<span class="fld"><input id="h-imp" class="n" inputmode="decimal" placeholder="0,00"><i>€</i></span></label>
+      </div>
+      <label>Concepto<input id="h-con" type="text" placeholder="Ej.: IVA 4.º trimestre"></label>
+      <label>Nota<input id="h-nota" type="text" placeholder="Opcional"></label>
+      <div class="btns"><button class="btn naranja" id="h-guardar">Guardar</button><button class="btn" id="h-cancel" hidden>Cancelar</button></div>
+    </section>
+    <section class="panel">
+      <div class="sumline"><h3>Hacienda del periodo</h3><span>Total <b id="h-sum">–</b></span></div>
+      <p class="note" id="h-banco"></p>
+      <div class="items" id="h-lista"></div>
+    </section>
+  </div>
+
   <!-- ARCHIVO -->
   <div class="vista" id="v-a" hidden>
     <section class="panel">
@@ -562,11 +592,13 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
   const CAT_IVA={'Alquiler':21,'Luz, agua y gas':21,'Personal (sueldos y SS)':0,'Cuota de autónomo':0,'Gestoría y banco':21,'Combustible y vehículos':21,'Maquinaria y mantenimiento':21,'Impuestos y tasas':0,'Envases y bolsas':21,'Otros':21,'Género (carne)':10,'Embutidos y otros productos':10,'Ingredientes y especias':10};
   function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2400)}
 
-  let provs=[],ventas=[],gastos=[],banco=[],personal=[],documentos=[],db=null,downloads=null,sample=null,assets=null;
+  let provs=[],ventas=[],gastos=[],banco=[],personal=[],hacienda=[],documentos=[],db=null,downloads=null,sample=null,assets=null;
   let carpeta='gastos',carpetaManual=false,carpetaVista='gastos',fotoPend=null,fotoActual=null;
   try{const c=localStorage.getItem('cont-carpeta');if(c==='gastos'||c==='facturas')carpeta=c}catch(e){}
   let conBanco=true;try{if(localStorage.getItem('cont-conbanco')==='0')conBanco=false}catch(e){}
   let filtroBan='todos',editBan=null,verBan='lista';
+  let conHac=true;try{if(localStorage.getItem('cont-conhac')==='0')conHac=false}catch(e){}
+  let editHac=null;const esHac=x=>x.tipo==='Tributos e impuestos';const bancoR=()=>banco.filter(x=>!esHac(x));
   let conPers=false;try{if(localStorage.getItem('cont-conpers')==='1')conPers=true}catch(e){}
   let filtroPer='todos',editPer=null;
   try{const v=localStorage.getItem('cont-verban');if(['lista','dias','meses'].includes(v))verBan=v}catch(e){}
@@ -614,12 +646,12 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
   async function guardar(col,o){
     if(db){await db.collection(col).doc(o.id).set(limpio(o));return}
     if(col==='proveedores'){provs=provs.filter(x=>x.id!==o.id).concat(o);local.set(col,provs);render();return}
-    const arr=col==='ventas'?ventas:col==='banco'?banco:col==='personal'?personal:gastos;const i=arr.findIndex(x=>x.id===o.id);if(i>=0)arr[i]={...o,ej:false};else arr.push({...o,ej:false});local.set(col,arr);render();
+    const arr=col==='ventas'?ventas:col==='banco'?banco:col==='personal'?personal:col==='hacienda'?hacienda:gastos;const i=arr.findIndex(x=>x.id===o.id);if(i>=0)arr[i]={...o,ej:false};else arr.push({...o,ej:false});local.set(col,arr);render();
   }
   async function borrar(col,id){
     if(db){await db.collection(col).doc(id).delete();return}
     if(col==='proveedores'){provs=provs.filter(x=>x.id!==id);local.set(col,provs);render();return}
-    if(col==='ventas')ventas=ventas.filter(x=>x.id!==id);else if(col==='banco')banco=banco.filter(x=>x.id!==id);else if(col==='personal')personal=personal.filter(x=>x.id!==id);else gastos=gastos.filter(x=>x.id!==id);local.set(col,col==='ventas'?ventas:col==='banco'?banco:col==='personal'?personal:gastos);render();
+    if(col==='ventas')ventas=ventas.filter(x=>x.id!==id);else if(col==='banco')banco=banco.filter(x=>x.id!==id);else if(col==='personal')personal=personal.filter(x=>x.id!==id);else if(col==='hacienda')hacienda=hacienda.filter(x=>x.id!==id);else gastos=gastos.filter(x=>x.id!==id);local.set(col,col==='ventas'?ventas:col==='banco'?banco:col==='personal'?personal:col==='hacienda'?hacienda:gastos);render();
   }
 
   // ---------- periodo ----------
@@ -667,7 +699,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
     $('p-desde').value=pDesde;$('p-hasta').value=pHasta;render()});
 
   // ---------- pestañas ----------
-  const TABS={r:'tab-r',c:'tab-c',g:'tab-g',b:'tab-b',p:'tab-p',a:'tab-a'};
+  const TABS={r:'tab-r',c:'tab-c',g:'tab-g',b:'tab-b',p:'tab-p',h:'tab-h',a:'tab-a'};
   function verTab(t){tab=t;for(const k in TABS){$(TABS[k]).setAttribute('aria-selected',k===t);$('v-'+k).hidden=k!==t}try{localStorage.setItem('cont-tab',t)}catch(e){}}
   for(const k in TABS)$(TABS[k]).onclick=()=>verTab(k);
 
@@ -675,17 +707,21 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
   const sum=(a,k)=>r2(a.reduce((s,x)=>s+(+x[k]||0),0));
   function renderResumen(){
     const v=V().filter(x=>enRango(x.fecha)),g=G().filter(x=>enRango(x.fecha));
-    const bp=banco.filter(x=>enRango(x.fecha)),btReal=sum(bp,'importe'),bt=conBanco?btReal:0;
+    const bp=bancoR().filter(x=>enRango(x.fecha)),btReal=sum(bp,'importe'),bt=conBanco?btReal:0;
     $('r-banco').checked=conBanco;$('r-banco-w').classList.toggle('on',conBanco);$('res-ban-w').hidden=!conBanco;
     $('res-big').textContent=conBanco?'Dinero limpio':'Beneficio';$('res-gas-lbl').textContent=$('res-gas-lbl-t').textContent=conBanco?'Gastos de facturas':'Gastos';
-    $('r-banco-txt').textContent=conBanco?'Restando tributos y cargos del banco':(btReal?'Sin contar '+eur(btReal)+' del banco en este periodo':'Ahora se ve como antes, sin el banco');
+    $('r-banco-txt').textContent=conBanco?'Restando cargos del banco (sin los tributos de Hacienda)':(btReal?'Sin contar '+eur(btReal)+' del banco en este periodo':'Ahora se ve como antes, sin el banco');
     document.querySelectorAll('.lg-ban').forEach(x=>x.hidden=!conBanco);
     const pp=personal.filter(x=>enRango(x.fecha)),ptReal=sum(pp,'importe'),pt=conPers?ptReal:0;
     $('r-pers').checked=conPers;$('r-pers-w').classList.toggle('on',conPers);$('res-per-w').hidden=!conPers;
     $('r-pers-txt').textContent=conPers?'Restando también '+eur(ptReal)+' de gastos personales':(ptReal?'Sin contar '+eur(ptReal)+' de gastos personales en este periodo':'Actívalo para ver lo que te queda después de tus gastos personales');
     document.querySelectorAll('.lg-per').forEach(x=>x.hidden=!conPers);
     if(conPers)$('res-big').textContent='Te queda';
-    const ing=sum(v,'base'),gas=sum(g,'base'),ben=r2(ing-gas-bt-pt);$('res-per').textContent=eur(pt);
+    const hp=hacienda.filter(x=>enRango(x.fecha)),htReal=sum(hp,'importe'),ht=conHac?htReal:0;
+    $('r-hac').checked=conHac;$('r-hac-w').classList.toggle('on',conHac);$('res-hac-w').hidden=!conHac;$('res-hac').textContent=eur(ht);
+    $('r-hac-txt').textContent=conHac?(htReal?'Restando '+eur(htReal)+' apuntados en Hacienda':'No hay nada apuntado en Hacienda en este periodo'):(htReal?'Sin contar '+eur(htReal)+' de Hacienda en este periodo':'Lo que apuntes a mano en la pestaña Hacienda');
+    document.querySelectorAll('.lg-hac').forEach(x=>x.hidden=!conHac);
+    const ing=sum(v,'base'),gas=sum(g,'base'),ben=r2(ing-gas-bt-pt-ht);$('res-per').textContent=eur(pt);
     $('res-ben').textContent=eur(ben);$('res-ing').textContent=eur(ing);$('res-gas').textContent=eur(gas);$('res-ing-t').textContent=eur(sum(v,'total'));$('res-gas-t').textContent=eur(sum(g,'total'));$('res-ban').textContent=eur(bt);
     $('res-mar').textContent=ing?(ben/ing*100).toLocaleString('es-ES',{maximumFractionDigits:1})+' %':'–';
     const nd=new Set(v.map(x=>x.fecha)).size;$('res-dias').textContent=nd;$('res-efe').textContent=eur(sum(v,'efectivo'));$('res-tar').textContent=eur(sum(v,'tarjeta'));$('res-otr').textContent=eur(sum(v,'otros'));$('res-otr-w').hidden=!sum(v,'otros');
@@ -708,9 +744,9 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
     $('iva-rep').textContent=eur(rep);$('iva-sop').textContent=eur(sop);
     $('iva-lbl').textContent=dif>=0?'A pagar a Hacienda (aprox.)':'A tu favor (aprox.)';$('iva-dif').textContent=eur(Math.abs(dif));
     // categorías
-    const BK='Banco (tributos y cargos)';const pc={};g.forEach(x=>pc[x.cat]=(pc[x.cat]||0)+x.base);if(bt)pc[BK]=bt;const gt=gas+bt;
+    const BK='Banco (cargos)';const pc={};g.forEach(x=>pc[x.cat]=(pc[x.cat]||0)+x.base);if(bt)pc[BK]=bt;const HK='Hacienda';if(ht)pc[HK]=ht;const gt=gas+bt+ht;
     const ls=Object.entries(pc).sort((a,b)=>b[1]-a[1]);const mx=ls.length?ls[0][1]:1;
-    $('cats').innerHTML=ls.length?ls.map(([c,n])=>`<div class="cb"><div class="t"><span>${esc(c)}</span><b>${eur(n)}<em>${gt?Math.round(n/gt*100):0} %</em></b></div><div class="bar"><i${c===BK?' class="ban"':''} style="width:${(n/mx*100).toFixed(1)}%"></i></div></div>`).join(''):'<div class="empty">Sin gastos en este periodo.</div>';
+    $('cats').innerHTML=ls.length?ls.map(([c,n])=>`<div class="cb"><div class="t"><span>${esc(c)}</span><b>${eur(n)}<em>${gt?Math.round(n/gt*100):0} %</em></b></div><div class="bar"><i${c===BK?' class="ban"':c===HK?' class="hac"':''} style="width:${(n/mx*100).toFixed(1)}%"></i></div></div>`).join(''):'<div class="empty">Sin gastos en este periodo.</div>';
     // cobros
     const e=sum(v,'efectivo'),t=sum(v,'tarjeta'),o=sum(v,'otros'),tt=e+t+o;
     const parts=[['Tarjeta',t,'var(--elab)'],['Efectivo',e,'var(--fg)'],['Bizum y otros',o,'var(--warn)']];
@@ -723,6 +759,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
     renderDias();renderChart();
   }
   $('r-pers').addEventListener('change',e=>{conPers=e.target.checked;try{localStorage.setItem('cont-conpers',conPers?'1':'0')}catch(err){}renderResumen()});
+  $('r-hac').addEventListener('change',e=>{conHac=e.target.checked;try{localStorage.setItem('cont-conhac',conHac?'1':'0')}catch(err){}renderResumen()});
   $('r-banco').addEventListener('change',e=>{conBanco=e.target.checked;try{localStorage.setItem('cont-conbanco',conBanco?'1':'0')}catch(err){}renderResumen()});
   $('dd-iva').querySelectorAll('button').forEach(b=>b.onclick=()=>{ddV=b.dataset.v;$('dd-iva').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderDias()});
   function renderDias(){
@@ -732,7 +769,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
     if(!porSemana){for(let i=0;i<n;i++){const f=masDias(a,i);cubos.push({a:f,b:f})}}
     else{let f=a;while(f<=b){const fin=masDias(iso(lunes(deIso(f))),6);cubos.push({a:f,b:fin<b?fin:b});f=masDias(fin,1)}}
     const v=V(),g=G();
-    cubos.forEach(c=>{c.i=sum(v.filter(x=>x.fecha>=c.a&&x.fecha<=c.b),k);c.bk=conBanco?sum(banco.filter(x=>x.fecha>=c.a&&x.fecha<=c.b),'importe'):0;c.ps=conPers?sum(personal.filter(x=>x.fecha>=c.a&&x.fecha<=c.b),'importe'):0;c.g=r2(sum(g.filter(x=>x.fecha>=c.a&&x.fecha<=c.b),k)+c.bk+c.ps)});
+    cubos.forEach(c=>{c.i=sum(v.filter(x=>x.fecha>=c.a&&x.fecha<=c.b),k);c.bk=conBanco?sum(bancoR().filter(x=>x.fecha>=c.a&&x.fecha<=c.b),'importe'):0;c.ps=conPers?sum(personal.filter(x=>x.fecha>=c.a&&x.fecha<=c.b),'importe'):0;c.hs=conHac?sum(hacienda.filter(x=>x.fecha>=c.a&&x.fecha<=c.b),'importe'):0;c.g=r2(sum(g.filter(x=>x.fecha>=c.a&&x.fecha<=c.b),k)+c.bk+c.ps+c.hs)});
     $('dd-tit').textContent=porSemana?'Semana a semana':'Día a día';$('dd-modo').textContent=k==='total'?'(con IVA)':'(sin IVA)';
     const max=Math.max(1,...cubos.map(c=>Math.max(c.i,c.g)));
     const pasos=[50,100,200,250,500,1000,2000,2500,5000,10000,20000,25000,50000,100000];const paso=pasos.find(p=>max/p<=4)||Math.ceil(max/4);const top=Math.ceil(max/paso)*paso;
@@ -747,6 +784,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
       s+=`<rect x="${cx+1}" y="${y(c.g)}" width="${bw}" height="${Math.max(0,y(0)-y(c.g))}" rx="2" fill="var(--accent)"><title>${lbl} · Gastos ${eur(c.g)}${c.bk?' (banco '+eur(c.bk)+')':''}${c.ps?' (personal '+eur(c.ps)+')':''}</title></rect>`;
       if(c.bk)s+=`<rect x="${cx+1}" y="${y(c.bk)}" width="${bw}" height="${Math.max(0,y(0)-y(c.bk))}" rx="2" fill="var(--bank)"><title>${lbl} · Banco ${eur(c.bk)}</title></rect>`;
       if(c.ps)s+=`<rect x="${cx+1}" y="${y(c.bk+c.ps)}" width="${bw}" height="${Math.max(0,y(c.bk)-y(c.bk+c.ps))}" rx="2" fill="var(--pers)"><title>${lbl} · Fuera de empresa ${eur(c.ps)}</title></rect>`;
+      if(c.hs)s+=`<rect x="${cx+1}" y="${y(c.bk+c.ps+c.hs)}" width="${bw}" height="${Math.max(0,y(c.bk+c.ps)-y(c.bk+c.ps+c.hs))}" rx="2" fill="var(--warn)"><title>${lbl} · Hacienda ${eur(c.hs)}</title></rect>`;
       if(j%cada===0){const t1=porSemana?fLarga(c.a):'LMXJVSD'[(d.getDay()+6)%7],t2=porSemana?'':String(d.getDate());
         s+=`<text x="${cx}" y="${H-B+16}" text-anchor="middle" font-size="11" font-weight="${dom?700:500}" fill="var(--fg)" font-family="var(--f-body)">${t1}</text>`;
         if(t2)s+=`<text x="${cx}" y="${H-B+30}" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="var(--f-num)">${t2}</text>`}});
@@ -754,7 +792,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
     $('dd-chart').innerHTML=s;
     const ti=sum(cubos,'i'),tg=sum(cubos,'g'),dc=new Set(v.filter(x=>x.fecha>=a&&x.fecha<=b).map(x=>x.fecha)).size;
     const mejor=cubos.reduce((p,c)=>c.i>(p?p.i:0)?c:p,null);
-    $('dd-tabla').innerHTML=`<div class="row"><span>Total cajas</span><b>${eur(ti)}</b></div><div class="row"><span>Total gastos</span><b>${eur(tg)}</b></div>${sum(cubos,'bk')?`<div class="row"><span><small>de ello, banco</small></span><b>${eur(sum(cubos,'bk'))}</b></div>`:''}${sum(cubos,'ps')?`<div class="row"><span><small>de ello, fuera de empresa</small></span><b>${eur(sum(cubos,'ps'))}</b></div>`:''}<div class="row tot"><span>Diferencia</span><b style="color:${ti-tg>=0?'var(--good)':'var(--accent)'}">${eur(r2(ti-tg))}</b></div>`
+    $('dd-tabla').innerHTML=`<div class="row"><span>Total cajas</span><b>${eur(ti)}</b></div><div class="row"><span>Total gastos</span><b>${eur(tg)}</b></div>${sum(cubos,'bk')?`<div class="row"><span><small>de ello, banco</small></span><b>${eur(sum(cubos,'bk'))}</b></div>`:''}${sum(cubos,'ps')?`<div class="row"><span><small>de ello, fuera de empresa</small></span><b>${eur(sum(cubos,'ps'))}</b></div>`:''}${sum(cubos,'hs')?`<div class="row"><span><small>de ello, Hacienda</small></span><b>${eur(sum(cubos,'hs'))}</b></div>`:''}<div class="row tot"><span>Diferencia</span><b style="color:${ti-tg>=0?'var(--good)':'var(--accent)'}">${eur(r2(ti-tg))}</b></div>`
       +(dc?`<div class="row"><span>Media por día con caja</span><b>${eur(ti/dc)}</b></div>`:'')
       +(mejor&&mejor.i?`<div class="row"><span>${porSemana?'Mejor semana':'Mejor día'}</span><b>${porSemana?fLarga(mejor.a):cap(deIso(mejor.a).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}))} · ${eur(mejor.i)}</b></div>`:'');
   }
@@ -762,9 +800,10 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
     const end=per==='mes'?new Date(ref.getFullYear(),ref.getMonth(),1):(()=>{const[,b]=rango();const[y,m]=b.split('-');return new Date(+y,+m-1,1)})();
     const meses=[];for(let i=5;i>=0;i--)meses.push(new Date(end.getFullYear(),end.getMonth()-i,1));
     const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-    const bkM=k=>conBanco?sum(banco.filter(x=>x.fecha.startsWith(k)),'importe'):0;
+    const hsM=k=>conHac?sum(hacienda.filter(x=>x.fecha.startsWith(k)),'importe'):0;
+    const bkM=k=>conBanco?sum(bancoR().filter(x=>x.fecha.startsWith(k)),'importe'):0;
     const psM=k=>conPers?sum(personal.filter(x=>x.fecha.startsWith(k)),'importe'):0;
-    const data=meses.map(d=>{const k=key(d);return{l:MES[d.getMonth()].slice(0,3),y:d.getFullYear(),i:sum(V().filter(x=>x.fecha.startsWith(k)),'base'),bk:bkM(k),ps:psM(k),g:r2(sum(G().filter(x=>x.fecha.startsWith(k)),'base')+bkM(k)+psM(k)),cur:per==='mes'&&k===key(ref)}});
+    const data=meses.map(d=>{const k=key(d);return{l:MES[d.getMonth()].slice(0,3),y:d.getFullYear(),i:sum(V().filter(x=>x.fecha.startsWith(k)),'base'),bk:bkM(k),ps:psM(k),hs:hsM(k),g:r2(sum(G().filter(x=>x.fecha.startsWith(k)),'base')+bkM(k)+psM(k)+hsM(k)),cur:per==='mes'&&k===key(ref)}});
     const max=Math.max(1,...data.map(d=>Math.max(d.i,d.g)));
     const pasos=[1000,2000,2500,5000,10000,20000,25000,50000,100000];const paso=pasos.find(p=>max/p<=4)||Math.ceil(max/4);const top=Math.ceil(max/paso)*paso;
     const W=640,H=230,L=58,R=8,T=12,B=40,cw=(W-L-R)/6,bw=Math.min(30,cw*0.3),y=v=>T+(H-T-B)*(1-v/top);
@@ -776,6 +815,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
       s+=`<rect x="${cx+2}" y="${y(d.g)}" width="${bw}" height="${Math.max(0,y(0)-y(d.g))}" rx="3" fill="var(--accent)"><title>Gastos ${eur(d.g)}${d.bk?' (banco '+eur(d.bk)+')':''}</title></rect>`;
       if(d.bk)s+=`<rect x="${cx+2}" y="${y(d.bk)}" width="${bw}" height="${Math.max(0,y(0)-y(d.bk))}" rx="3" fill="var(--bank)"><title>Banco ${eur(d.bk)}</title></rect>`;
       if(d.ps)s+=`<rect x="${cx+2}" y="${y(d.bk+d.ps)}" width="${bw}" height="${Math.max(0,y(d.bk)-y(d.bk+d.ps))}" rx="3" fill="var(--pers)"><title>Fuera de empresa ${eur(d.ps)}</title></rect>`;
+      if(d.hs)s+=`<rect x="${cx+2}" y="${y(d.bk+d.ps+d.hs)}" width="${bw}" height="${Math.max(0,y(d.bk+d.ps)-y(d.bk+d.ps+d.hs))}" rx="3" fill="var(--warn)"><title>Hacienda ${eur(d.hs)}</title></rect>`;
       const bn=d.i-d.g;s+=`<text x="${cx}" y="${H-B+16}" text-anchor="middle" font-size="12" font-weight="${d.cur?700:500}" fill="var(--fg)" font-family="var(--f-body)">${d.l}</text>`;
       s+=`<text x="${cx}" y="${H-B+31}" text-anchor="middle" font-size="10.5" font-family="var(--f-num)" fill="${bn>=0?'var(--good)':'var(--accent)'}">${bn>=0?'+':'−'}${Math.round(Math.abs(bn)).toLocaleString('es-ES')}</text>`});
     s+='</svg>';$('chart').innerHTML=s+'<p class="note">'+(conPers?'Debajo de cada mes, lo que te quedó después de los gastos'+(conBanco?', el banco':'')+' y tus gastos personales.':conBanco?'Debajo de cada mes, el dinero limpio que te quedó (ventas menos gastos y banco).':'Debajo de cada mes, lo que te quedó (ventas menos gastos).')+'</p>';
@@ -1180,20 +1220,43 @@ Usa punto decimal. En "bases" pon una entrada por cada tipo de IVA de la factura
     try{await downloads.save({filename:nom,data:'﻿'+L.join('\r\n')})}catch(e){if(e&&e.code!=='declined')toast('No se pudo descargar el archivo.')}
   };
 
+  // ---------- hacienda (a mano) ----------
+  const ATAJOS_H=['IVA (modelo 303)','IRPF (modelo 130)','Retenciones (modelo 111)','Alquiler (modelo 115)','Declaración de la renta','Aplazamiento'];
+  $('h-chips').innerHTML=ATAJOS_H.map((c,i)=>`<button type="button" data-i="${i}">${esc(c)}</button>`).join('');
+  $('h-chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('h-con').value=ATAJOS_H[+b.dataset.i];$('h-imp').focus()});
+  function limpiarHac(){editHac=null;$('h-fecha').value=hoy;['h-con','h-imp','h-nota'].forEach(i=>$(i).value='');$('h-tit').textContent='Apuntar lo de Hacienda';$('h-guardar').textContent='Guardar';$('h-cancel').hidden=true}
+  $('h-cancel').onclick=limpiarHac;
+  $('h-guardar').onclick=async()=>{const fecha=$('h-fecha').value,importe=r2(Math.abs(pn($('h-imp').value))),concepto=$('h-con').value.trim();
+    if(!fecha){toast('Pon la fecha.');return}if(!importe){toast('Apunta el importe.');return}
+    const base=editHac?hacienda.find(x=>x.id===editHac):null;
+    const o={...(base||{id:nuevoId(),creado:Date.now()}),fecha,concepto:concepto||'Hacienda',importe,nota:$('h-nota').value.trim()};
+    $('h-guardar').disabled=true;
+    try{await guardar('hacienda',o);toast(editHac?'Actualizado':'Guardado: '+o.concepto);limpiarHac()}catch(e){toast('No se pudo guardar. Revisa la conexión y vuelve a intentarlo.')}
+    $('h-guardar').disabled=false};
+  function renderHacienda(){
+    const f=hacienda.filter(x=>enRango(x.fecha)).sort((a,c)=>c.fecha.localeCompare(a.fecha));
+    $('h-sum').textContent=eur(sum(f,'importe'));
+    const tb=sum(banco.filter(x=>esHac(x)&&enRango(x.fecha)),'importe');
+    $('h-banco').textContent=tb?'En Banco tienes '+eur(tb)+' de tributos cobrados en este periodo. Siguen apuntados allí, pero ya no se restan en «Te queda».':'';
+    $('h-lista').innerHTML=f.length?f.map(x=>`<div class="item"><div><div class="name">${esc(x.concepto)}</div><div class="meta">${fechaCorta(x.fecha)}${x.nota?' · '+esc(x.nota):''}</div></div><div class="price">${eur(x.importe)}</div><div class="acts"><button data-ed="${x.id}">Editar</button><button data-del="${x.id}" class="${borrarPend===x.id?'danger':''}">${borrarPend===x.id?'¿Seguro? Toca otra vez para quitar':'Quitar'}</button></div></div>`).join(''):'<div class="empty">No hay nada apuntado de Hacienda en este periodo.</div>';
+    $('h-lista').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>confirmarBorrar('hacienda',x.dataset.del));
+    $('h-lista').querySelectorAll('[data-ed]').forEach(x=>x.onclick=()=>{const o=hacienda.find(y=>y.id===x.dataset.ed);if(!o)return;editHac=o.id;$('h-fecha').value=o.fecha;$('h-con').value=o.concepto||'';$('h-imp').value=fmtIn(o.importe);$('h-nota').value=o.nota||'';$('h-tit').textContent='Editar lo de Hacienda';$('h-guardar').textContent='Guardar cambios';$('h-cancel').hidden=false;window.scrollTo({top:0,behavior:'smooth'})});
+  }
+
   // ---------- render ----------
   function render(){
     $('per-lbl').innerHTML=etiqueta();$('plazo').textContent=plazo();
     $('demo').hidden=!vacio();
-    renderResumen();renderCaja();renderGastos();renderBanco();renderPersonal();renderArchivo();
+    renderResumen();renderCaja();renderGastos();renderBanco();renderPersonal();renderHacienda();renderArchivo();
   }
 
   // ---------- arranque ----------
   $('c-fecha').value=hoy;$('g-fecha').value=hoy;$('a-fecha').value=hoy;
   try{const t=localStorage.getItem('cont-tab');if(t&&TABS[t])tab=t}catch(e){}
-  verTab(tab);limpiarGasto();limpiarBan();limpiarPer();cargarCaja();render();
+  verTab(tab);limpiarGasto();limpiarBan();limpiarPer();limpiarHac();cargarCaja();render();
   // fuera de Claude: descargas con el navegador
   const bajarNav={async save({filename,data}){const b=data instanceof Blob?data:new Blob([data],{type:/\.csv$/i.test(filename)?'text/csv;charset=utf-8':'application/octet-stream'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
-  function verLocal(){if(!downloads)downloads=bajarNav;ventas=local.get('ventas');gastos=local.get('gastos');banco=local.get('banco');personal=local.get('personal');provs=local.get('proveedores');$('sync').textContent='Guardado solo en este dispositivo';$('sync').classList.remove('ok');cargarCaja();render()}
+  function verLocal(){if(!downloads)downloads=bajarNav;ventas=local.get('ventas');gastos=local.get('gastos');banco=local.get('banco');personal=local.get('personal');hacienda=local.get('hacienda');provs=local.get('proveedores');$('sync').textContent='Guardado solo en este dispositivo';$('sync').classList.remove('ok');cargarCaja();render()}
   (async()=>{
     if(!window.claude||!window.claude.use){verLocal();return}
     try{downloads=await window.claude.use('downloads')}catch(e){downloads=null}
@@ -1209,6 +1272,7 @@ Usa punto decimal. En "bases" pon una entrada por cada tipo de IVA de la factura
     db.collection('banco').onSnapshot(s=>{banco=s.docs.map(x=>({...x.data(),id:x.id}));render()},err);
     db.collection('proveedores').onSnapshot(s=>{provs=s.docs.map(x=>({...x.data(),id:x.id}));render()},err);
     db.collection('personal').onSnapshot(s=>{personal=s.docs.map(x=>({...x.data(),id:x.id}));render()},err);
+    db.collection('hacienda').onSnapshot(s=>{hacienda=s.docs.map(x=>({...x.data(),id:x.id}));render()},err);
     try{assets=await window.claude.use('assets')}catch(e){assets=null}
     if(assets)$('g-foto').hidden=false;
     pintarFotoForm();
