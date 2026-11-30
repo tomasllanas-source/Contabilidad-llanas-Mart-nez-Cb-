@@ -685,9 +685,9 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
     $('r-pers-txt').textContent=conPers?'Restando también '+eur(ptReal)+' de gastos personales':(ptReal?'Sin contar '+eur(ptReal)+' de gastos personales en este periodo':'Actívalo para ver lo que te queda después de tus gastos personales');
     document.querySelectorAll('.lg-per').forEach(x=>x.hidden=!conPers);
     if(conPers)$('res-big').textContent='Te queda';
-    const ing=sum(v,'base'),gas=sum(g,'base'),ben=r2(ing-gas-bt-pt);$('res-per').textContent=eur(pt);
+    const ing=sum(v,'base'),gas=sum(g,'base'),ingT=sum(v,'total'),gasT=sum(g,'total'),ben=r2(ingT-gasT-bt-pt); // con IVA: el IVA de Hacienda no se descuenta, se apunta a mano en Banco al pagarlo$('res-per').textContent=eur(pt);
     $('res-ben').textContent=eur(ben);$('res-ing').textContent=eur(ing);$('res-gas').textContent=eur(gas);$('res-ing-t').textContent=eur(sum(v,'total'));$('res-gas-t').textContent=eur(sum(g,'total'));$('res-ban').textContent=eur(bt);
-    $('res-mar').textContent=ing?(ben/ing*100).toLocaleString('es-ES',{maximumFractionDigits:1})+' %':'–';
+    $('res-mar').textContent=ingT?(ben/ingT*100).toLocaleString('es-ES',{maximumFractionDigits:1})+' %':'–';
     const nd=new Set(v.map(x=>x.fecha)).size;$('res-dias').textContent=nd;$('res-efe').textContent=eur(sum(v,'efectivo'));$('res-tar').textContent=eur(sum(v,'tarjeta'));$('res-otr').textContent=eur(sum(v,'otros'));$('res-otr-w').hidden=!sum(v,'otros');
     // gastos personales separados por cómo se pagaron (pestaña Personal)
     const pPago=k=>sum(pp.filter(x=>(x.pago==='efectivo'||x.pago==='banco'?x.pago:'sin')===k),'importe');
