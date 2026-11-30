@@ -72,6 +72,20 @@
       b.disabled=false;b.textContent='Importar copia'};
     s.insertAdjacentElement('afterend',b);b.insertAdjacentElement('afterend',inp)})}
 
+  // descargar una copia completa (archivo .json) que luego se puede volver a subir con «Importar copia»
+  const COLS={contabilidad:['ventas','gastos','banco','personal','proveedores','documentos'],calculadora:['productos','ingredientes','cambios'],inventario:['productos','proveedores','pedidos','encargos','tareas'],fichaje:['centros','registros']};
+  function botonCopia(F,fs){cuandoListo(()=>{const s=document.getElementById('nb-salir');const cols=COLS[app];if(!s||!cols||document.getElementById('nb-copia'))return;
+    const b=document.createElement('button');b.type='button';b.id='nb-copia';b.className='nb-salir';b.textContent='Descargar copia';
+    b.onclick=async()=>{b.disabled=true;b.textContent='Preparando copia…';
+      try{const c={app,fecha:new Date().toISOString(),colecciones:{}};let n=0;
+        for(const col of cols){const q=await F.getDocs(F.collection(fs,RAIZ+col));c.colecciones[col]={};q.docs.forEach(d=>{c.colecciones[col][d.id]=d.data();n++})}
+        const hoy=new Date(),f=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0');
+        await descargas.save({filename:'copia-'+app+'-'+f+'.json',data:new Blob([JSON.stringify(c,null,1)],{type:'application/json'})});
+        b.textContent='Copia descargada ('+n+' apuntes)';setTimeout(()=>{b.textContent='Descargar copia'},4000)}
+      catch(e){console.error(e);b.textContent='Descargar copia';alert('No se pudo preparar la copia. Comprueba la conexión y vuelve a probar.')}
+      b.disabled=false};
+    s.insertAdjacentElement('afterend',b)})}
+
   // ---------- arranque de Firebase ----------
   let fallo=null,correo='';
   // si la nube rechaza un apunte, la página ya lo había pintado y luego desaparece: se avisa bien visible y con el motivo
@@ -93,7 +107,7 @@
     let fs;try{fs=F.initializeFirestore(fb,{ignoreUndefinedProperties:true,localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}
     catch(e){fs=F.initializeFirestore(fb,{ignoreUndefinedProperties:true})}
     const user=await new Promise(ok=>{let pedido=false;A.onAuthStateChanged(auth,u=>{if(u){quitarLogin();ok(u)}else if(!pedido){pedido=true;pedirLogin(auth,A)}else location.reload()})});
-    correo=user.email||'';botonSalir(auth,A,user);botonImportar(F,fs);
+    correo=user.email||'';botonSalir(auth,A,user);botonImportar(F,fs);botonCopia(F,fs);
     F.setDoc(F.doc(fs,USUARIOS,user.uid),{nombre:(user.displayName||user.email||'').split('@')[0],email:user.email||''},{merge:true}).catch(()=>{});
     return{F,fs,user,fb};
   })();
