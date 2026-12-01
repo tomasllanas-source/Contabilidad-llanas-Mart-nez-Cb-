@@ -895,9 +895,9 @@ Usa punto decimal. En "por_iva" pon una entrada por cada tipo de IVA que aparezc
     $('sobre').querySelectorAll('[data-sem]').forEach(b=>b.onclick=()=>{sobreDom=b.dataset.sem;renderSobre()});
     $('sobre').querySelectorAll('[data-smes]').forEach(b=>b.onclick=()=>{sobreDom=b.dataset.smes;renderSobre()});
   }
-  // lo que ha ido quedando cada semana del mes y en el año; la semana cuenta en el mes donde caen más días (el de su miércoles)
-  function historial(dom){const d0=deIso(masDias(dom,3)),y=d0.getFullYear(),m=d0.getMonth(),hoyDom=iso(lunes(new Date()));
-    const semanasDe=(a,b)=>{const r=[];let x=iso(lunes(deIso(a)));if(masDias(x,3)<a)x=masDias(x,7);for(;masDias(x,3)<=b&&x<=hoyDom;x=masDias(x,7))r.push(x);return r};
+  // lo que ha ido quedando cada semana del mes y en el año; la semana cuenta en el mes en que acaba (el de su sábado): la semana en que empieza un mes es de ese mes
+  function historial(dom){const d0=deIso(masDias(dom,6)),y=d0.getFullYear(),m=d0.getMonth(),hoyDom=iso(lunes(new Date()));
+    const semanasDe=(a,b)=>{const r=[];let x=iso(lunes(deIso(a)));if(masDias(x,6)<a)x=masDias(x,7);for(;masDias(x,6)<=b&&x<=hoyDom;x=masDias(x,7))r.push(x);return r};
     const sem=semanasDe(iso(new Date(y,m,1)),iso(new Date(y,m+1,0))).map(k=>({k,...datosSobre(k)}));
     const ano=semanasDe(iso(new Date(y,0,1)),iso(new Date(y,11,31))).map(k=>datosSobre(k));
     const tM=r2(sem.reduce((a,x)=>a+x.queda,0)),tA=r2(ano.reduce((a,x)=>a+x.queda,0));
@@ -908,7 +908,7 @@ Usa punto decimal. En "por_iva" pon una entrada por cada tipo de IVA que aparezc
       <div class="calc">${sem.length?sem.map(x=>`<div data-sem="${x.k}" aria-pressed="${x.k===dom}"><span>${fLarga(x.k)} – ${fLarga(x.b)} <small>(${eur(x.disp)} − ${eur(x.gastado)})</small></span><b style="color:${x.queda<0?'var(--accent)':'var(--good)'}">${x.queda<0?'−':''}${eur(Math.abs(x.queda))}</b></div>`).join(''):'<div><span>Sin semanas todavía</span><b></b></div>'}
         <div class="tot" style="font-weight:700;border-top:1px solid var(--line)"><span>Total que ha quedado en ${MES[m]}</span><b>${tM<0?'−':''}${eur(Math.abs(tM))}</b></div>
         <div><span>En todo ${y}</span><b>${tA<0?'−':''}${eur(Math.abs(tA))}</b></div></div>
-      <p class="note" style="margin-top:6px">Cada semana cuenta en el mes donde caen más días. Toca una semana para verla arriba.</p></details>`}
+      <p class="note" style="margin-top:6px">Cada semana cuenta en el mes en que acaba: la semana en que empieza un mes es de ese mes. Toca una semana para verla arriba.</p></details>`}
   $('s-prev').onclick=()=>{sobreDom=masDias(sobreDom,-7);renderSobre()};
   $('s-next').onclick=()=>{sobreDom=masDias(sobreDom,7);renderSobre()};
   // aviso en el formulario de gastos: cuánto queda en el sobre de la semana de ese gasto
