@@ -290,7 +290,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
 
     <section class="panel sobre" aria-label="Sobre del efectivo">
       <h3>Sobre del efectivo</h3>
-      <p class="note" style="font-size:13px">Lo cobrado en efectivo una semana (domingo a sábado) paga las facturas en efectivo de la semana siguiente. Cada gasto con forma de pago «Efectivo» se descuenta aquí.</p>
+      <p class="note" style="font-size:13px">Lo cobrado en efectivo una semana (domingo a sábado) paga todo lo que pagas en efectivo la semana siguiente: facturas y gastos personales. Cada semana empieza de cero.</p>
       <div class="nav">
         <button id="s-prev" aria-label="Semana anterior">‹</button>
         <strong id="s-lbl"></strong>
@@ -863,35 +863,52 @@ Usa punto decimal. En "por_iva" pon una entrada por cada tipo de IVA que aparezc
   async function confirmarBorrar(col,id){if(borrarPend!==id){borrarPend=id;render();clearTimeout(confirmarBorrar.t);confirmarBorrar.t=setTimeout(()=>{borrarPend=null;render()},4000);return}
     borrarPend=null;try{await borrar(col,id);toast('Apunte quitado');}catch(e){toast('No se pudo quitar. Inténtalo de nuevo.')}}
 
-  // ---------- sobre del efectivo: lo cobrado en efectivo una semana paga las facturas en efectivo de la siguiente ----------
+  // ---------- sobre del efectivo: lo cobrado en efectivo una semana paga todo lo que se paga en efectivo la siguiente ----------
+  // (facturas con forma de pago «Efectivo» y gastos personales pagados en efectivo). Cada semana empieza de cero.
   let sobreDom=iso(lunes(new Date()));
-  // dom: domingo de la semana en que se paga; sinId: no contar ese gasto (al editarlo)
+  // dom: domingo de la semana en que se paga; sinId: no contar ese apunte (al editarlo)
   function datosSobre(dom,sinId){const aA=masDias(dom,-7),aB=masDias(dom,-1),b=masDias(dom,6);
-    const entra=sum(V().filter(x=>x.fecha>=aA&&x.fecha<=aB),'efectivo');
-    const pers=sum(personal.filter(x=>x.pago==='efectivo'&&x.fecha>=aA&&x.fecha<=aB),'importe');
-    const disp=r2(entra-pers);
-    const fac=G().filter(x=>x.forma==='Efectivo'&&x.fecha>=dom&&x.fecha<=b&&x.id!==sinId).sort((x,y)=>x.fecha.localeCompare(y.fecha));
-    const pag=fac.filter(x=>x.pagado),pen=fac.filter(x=>!x.pagado);
-    const gastado=sum(pag,'total'),queda=r2(disp-gastado);
-    return {aA,aB,b,entra,pers,disp,pag,pen,gastado,queda,quedara:r2(queda-sum(pen,'total'))}}
+    const disp=sum(V().filter(x=>x.fecha>=aA&&x.fecha<=aB),'efectivo');
+    const fac=G().filter(x=>x.forma==='Efectivo'&&x.fecha>=dom&&x.fecha<=b&&x.id!==sinId);
+    const per=personal.filter(x=>x.pago==='efectivo'&&x.fecha>=dom&&x.fecha<=b&&x.id!==sinId).map(x=>({...x,total:+x.importe||0,esPer:true}));
+    const pag=fac.filter(x=>x.pagado).concat(per).sort((x,y)=>x.fecha.localeCompare(y.fecha)),pen=fac.filter(x=>!x.pagado).sort((x,y)=>x.fecha.localeCompare(y.fecha));
+    const gFac=sum(fac.filter(x=>x.pagado),'total'),gPer=sum(per,'total'),gastado=r2(gFac+gPer),queda=r2(disp-gastado);
+    return {aA,aB,b,disp,pag,pen,gFac,gPer,gastado,queda,quedara:r2(queda-sum(pen,'total'))}}
+  const txtQueda=n=>n<0?'faltan '+eur(-n):'quedan '+eur(n);
   function renderSobre(){const dom=sobreDom,d=datosSobre(dom),hoyDom=iso(lunes(new Date()));
     const rel=dom===hoyDom?'Esta semana':dom===masDias(hoyDom,-7)?'La semana pasada':dom===masDias(hoyDom,7)?'La semana que viene':'';
     $('s-lbl').innerHTML='Del '+fLarga(dom)+' al '+fLarga(d.b)+(rel?'<small>'+rel+'</small>':'');
     const mal=d.queda<0,pct=d.disp>0?Math.min(100,d.gastado/d.disp*100):(d.gastado?100:0);
     let run=d.disp;
-    const lista=d.pag.map(x=>{run=r2(run-x.total);return `<div class="item"><div><div class="name">${esc(x.proveedor||x.concepto||x.cat)}</div><div class="meta">${cap(fechaCorta(x.fecha))}${x.concepto&&x.proveedor?' · '+esc(x.concepto):''}${x.ej?' <span class="badge ej">Ejemplo</span>':''}</div></div><div class="price">−${eur(x.total)}<small class="${run<0?'falta':'queda'}">${run<0?'faltan '+eur(-run):'quedan '+eur(run)}</small></div></div>`}).join('')
+    const lista=d.pag.map(x=>{run=r2(run-x.total);return `<div class="item"><div><div class="name">${esc(x.esPer?(x.concepto||x.tipo):(x.proveedor||x.concepto||x.cat))}</div><div class="meta">${cap(fechaCorta(x.fecha))}${!x.esPer&&x.concepto&&x.proveedor?' · '+esc(x.concepto):''} <span class="badge ${x.esPer?'per':''}">${x.esPer?'Personal':'Factura'}</span>${x.ej?' <span class="badge ej">Ejemplo</span>':''}</div></div><div class="price">−${eur(x.total)}<small class="${run<0?'falta':'queda'}">${txtQueda(run)}</small></div></div>`}).join('')
       +d.pen.map(x=>`<div class="item"><div><div class="name">${esc(x.proveedor||x.concepto||x.cat)}</div><div class="meta">${cap(fechaCorta(x.fecha))} <span class="badge pend">Por pagar</span></div></div><div class="price">${eur(x.total)}<small>aún no descontado</small></div>${x.ej?'':`<div class="acts"><button data-spag="${x.id}">Marcar pagado</button></div>`}</div>`).join('');
     $('sobre').innerHTML=`<div class="rows">
-        <div class="row"><span>Cobrado en efectivo la semana anterior <small>(${fLarga(d.aA)} – ${fLarga(d.aB)})</small></span><b>${eur(d.entra)}</b></div>
-        ${d.pers?`<div class="row sub"><span>− gastos personales en efectivo esa semana</span><b>−${eur(d.pers)}</b></div>`:''}
-        <div class="row tot"><span>Para pagar facturas esta semana</span><b>${eur(d.disp)}</b></div>
-        <div class="row"><span>Facturas pagadas en efectivo <small>(${d.pag.length})</small></span><b>${d.gastado?'−':''}${eur(d.gastado)}</b></div>
+        <div class="row tot"><span>Cobrado en efectivo la semana anterior <small>(${fLarga(d.aA)} – ${fLarga(d.aB)})</small></span><b>${eur(d.disp)}</b></div>
+        <div class="row"><span>Facturas pagadas en efectivo</span><b>${d.gFac?'−':''}${eur(d.gFac)}</b></div>
+        <div class="row"><span>Gastos personales en efectivo</span><b>${d.gPer?'−':''}${eur(d.gPer)}</b></div>
       </div>
       <div><div class="sobre-bar${mal?' mal':''}"><i style="width:${pct.toFixed(1)}%"></i></div><div class="sobre-bar-t"><span>Gastado ${eur(d.gastado)}</span><span>de ${eur(d.disp)}</span></div></div>
       <div class="sobre-fin${mal?' mal':''}"><span>${mal?'Te falta':'Te queda en el sobre'}</span><strong>${eur(Math.abs(d.queda))}</strong>${d.pen.length?`<small>Si pagas lo pendiente en efectivo (${eur(sum(d.pen,'total'))}), ${d.quedara<0?'te faltarán '+eur(-d.quedara):'te quedarán '+eur(d.quedara)}.</small>`:''}</div>
-      ${lista?`<div class="items">${lista}</div>`:'<div class="empty">Ninguna factura pagada en efectivo esta semana. Al apuntar un gasto, elige «Efectivo» en Forma de pago y se descuenta aquí.</div>'}`;
+      ${lista?`<div class="items">${lista}</div>`:'<div class="empty">Nada pagado en efectivo esta semana. Al apuntar una factura con forma de pago «Efectivo», o un gasto personal en efectivo, se descuenta aquí.</div>'}
+      ${historial(dom)}`;
     $('sobre').querySelectorAll('[data-spag]').forEach(b=>b.onclick=()=>pagar(b.dataset.spag));
+    $('sobre').querySelectorAll('[data-sem]').forEach(b=>b.onclick=()=>{sobreDom=b.dataset.sem;renderSobre()});
+    $('sobre').querySelectorAll('[data-smes]').forEach(b=>b.onclick=()=>{sobreDom=b.dataset.smes;renderSobre()});
   }
+  // lo que ha ido quedando cada semana del mes y en el año; la semana cuenta en el mes donde caen más días (el de su miércoles)
+  function historial(dom){const d0=deIso(masDias(dom,3)),y=d0.getFullYear(),m=d0.getMonth(),hoyDom=iso(lunes(new Date()));
+    const semanasDe=(a,b)=>{const r=[];let x=iso(lunes(deIso(a)));if(masDias(x,3)<a)x=masDias(x,7);for(;masDias(x,3)<=b&&x<=hoyDom;x=masDias(x,7))r.push(x);return r};
+    const sem=semanasDe(iso(new Date(y,m,1)),iso(new Date(y,m+1,0))).map(k=>({k,...datosSobre(k)}));
+    const ano=semanasDe(iso(new Date(y,0,1)),iso(new Date(y,11,31))).map(k=>datosSobre(k));
+    const tM=r2(sem.reduce((a,x)=>a+x.queda,0)),tA=r2(ano.reduce((a,x)=>a+x.queda,0));
+    const primera=semanasDe(iso(new Date(y,m,1)),iso(new Date(y,m+1,0)))[0]||iso(lunes(new Date(y,m,1)));
+    const mesAnt=masDias(primera,-7),mesSig=sem.length?masDias(sem[sem.length-1].k,7):null,sigOk=mesSig&&mesSig<=hoyDom;
+    return `<details class="provs" open><summary>Lo que ha ido quedando · ${cap(MES[m])} ${y}</summary>
+      <div class="seg izq" style="margin-bottom:8px"><button type="button" data-smes="${mesAnt}">‹ ${cap(MES[(m+11)%12])}</button>${sigOk?`<button type="button" data-smes="${mesSig}">${cap(MES[(m+1)%12])} ›</button>`:''}</div>
+      <div class="calc">${sem.length?sem.map(x=>`<div data-sem="${x.k}" aria-pressed="${x.k===dom}"><span>${fLarga(x.k)} – ${fLarga(x.b)} <small>(${eur(x.disp)} − ${eur(x.gastado)})</small></span><b style="color:${x.queda<0?'var(--accent)':'var(--good)'}">${x.queda<0?'−':''}${eur(Math.abs(x.queda))}</b></div>`).join(''):'<div><span>Sin semanas todavía</span><b></b></div>'}
+        <div class="tot" style="font-weight:700;border-top:1px solid var(--line)"><span>Total que ha quedado en ${MES[m]}</span><b>${tM<0?'−':''}${eur(Math.abs(tM))}</b></div>
+        <div><span>En todo ${y}</span><b>${tA<0?'−':''}${eur(Math.abs(tA))}</b></div></div>
+      <p class="note" style="margin-top:6px">Cada semana cuenta en el mes donde caen más días. Toca una semana para verla arriba.</p></details>`}
   $('s-prev').onclick=()=>{sobreDom=masDias(sobreDom,-7);renderSobre()};
   $('s-next').onclick=()=>{sobreDom=masDias(sobreDom,7);renderSobre()};
   // aviso en el formulario de gastos: cuánto queda en el sobre de la semana de ese gasto
@@ -1143,7 +1160,8 @@ Usa punto decimal. En "bases" pon una entrada por cada tipo de IVA de la factura
     const base=editPer?personal.find(x=>x.id===editPer):null;
     const o={...(base||{id:nuevoId(),creado:Date.now()}),fecha,tipo:$('pp-tipo').value,concepto:concepto||$('pp-tipo').value,importe,nota:$('pp-nota').value.trim(),pago:pagoPer};
     $('pp-guardar').disabled=true;
-    try{await guardar('personal',o);toast(editPer?'Gasto actualizado':'Guardado: '+o.concepto);limpiarPer()}catch(e){toast('No se pudo guardar. Revisa la conexión y vuelve a intentarlo.')}
+    const sob=o.pago==='efectivo'?r2(datosSobre(iso(lunes(deIso(fecha))),o.id).queda-importe):null;
+    try{await guardar('personal',o);toast((editPer?'Gasto actualizado':'Guardado: '+o.concepto)+(sob==null?'':' · '+txtQueda(sob)+' en el sobre'));limpiarPer()}catch(e){toast('No se pudo guardar. Revisa la conexión y vuelve a intentarlo.')}
     $('pp-guardar').disabled=false};
   function renderPersonal(){
     const p=personal.filter(x=>enRango(x.fecha));
