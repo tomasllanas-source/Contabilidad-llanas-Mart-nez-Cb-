@@ -197,6 +197,18 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
 .plazo{font-size:12px;font-weight:600;color:var(--muted);text-align:center}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--surface);padding:10px 16px;border-radius:20px;font-weight:600;font-size:14px;max-width:calc(100% - 32px);text-align:center;z-index:5}
 @media (prefers-reduced-motion:no-preference){.cb .bar i{transition:width .3s ease}}
+.sobre .nav strong{font-size:18px}
+.sobre-bar{height:10px;border-radius:5px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}
+.sobre-bar i{display:block;height:100%;background:var(--good);border-radius:5px}
+.sobre-bar.mal i{background:var(--accent)}
+.sobre-bar-t{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);margin-top:4px;font-family:var(--f-num)}
+.sobre-fin{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;border:2px solid var(--good);border-radius:12px;padding:12px 14px}
+.sobre-fin span{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.sobre-fin strong{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,8vw,38px);line-height:1;color:var(--good)}
+.sobre-fin.mal{border-color:var(--accent)} .sobre-fin.mal strong{color:var(--accent)}
+.sobre-fin small{flex-basis:100%;font-size:13px;color:var(--muted)}
+.item .price small.queda{color:var(--good)} .item .price small.falta{color:var(--accent)}
+#g-sobre{display:block;font-weight:600;color:var(--good)} #g-sobre.mal{color:var(--accent)}
 .paginas{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;font-weight:600}.paginas a{color:var(--muted);text-decoration:none}.paginas a[aria-current]{color:var(--fg);text-decoration:underline}
 </style>
 
@@ -274,6 +286,17 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
         <div class="row" id="res-ban-q-w" hidden><span>En el banco te queda <small>(cobrado con tarjeta − personal por banco)</small></span><b id="res-ban-q">–</b></div>
         <div class="row" id="res-otr-w"><span>Bizum y otros <small>(con IVA)</small></span><b id="res-otr">–</b></div>
       </div>
+    </section>
+
+    <section class="panel sobre" aria-label="Sobre del efectivo">
+      <h3>Sobre del efectivo</h3>
+      <p class="note" style="font-size:13px">Lo cobrado en efectivo una semana (domingo a sábado) paga las facturas en efectivo de la semana siguiente. Cada gasto con forma de pago «Efectivo» se descuenta aquí.</p>
+      <div class="nav">
+        <button id="s-prev" aria-label="Semana anterior">‹</button>
+        <strong id="s-lbl"></strong>
+        <button id="s-next" aria-label="Semana siguiente">›</button>
+      </div>
+      <div class="vista" style="gap:12px" id="sobre"></div>
     </section>
 
     <section class="panel">
@@ -432,7 +455,7 @@ input.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
         </div>
       </div>
       <div class="grid2">
-        <label>Forma de pago<select id="g-forma"><option>Transferencia</option><option>Domiciliado</option><option>Tarjeta</option><option>Efectivo</option></select></label>
+        <label>Forma de pago<select id="g-forma"><option>Transferencia</option><option>Domiciliado</option><option>Tarjeta</option><option>Efectivo</option></select><span class="hint" id="g-sobre" hidden></span></label>
         <label class="chk" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="g-pag" checked> Ya está pagado</label>
       </div>
       <div class="calc">
@@ -840,6 +863,46 @@ Usa punto decimal. En "por_iva" pon una entrada por cada tipo de IVA que aparezc
   async function confirmarBorrar(col,id){if(borrarPend!==id){borrarPend=id;render();clearTimeout(confirmarBorrar.t);confirmarBorrar.t=setTimeout(()=>{borrarPend=null;render()},4000);return}
     borrarPend=null;try{await borrar(col,id);toast('Apunte quitado');}catch(e){toast('No se pudo quitar. Inténtalo de nuevo.')}}
 
+  // ---------- sobre del efectivo: lo cobrado en efectivo una semana paga las facturas en efectivo de la siguiente ----------
+  let sobreDom=iso(lunes(new Date()));
+  // dom: domingo de la semana en que se paga; sinId: no contar ese gasto (al editarlo)
+  function datosSobre(dom,sinId){const aA=masDias(dom,-7),aB=masDias(dom,-1),b=masDias(dom,6);
+    const entra=sum(V().filter(x=>x.fecha>=aA&&x.fecha<=aB),'efectivo');
+    const pers=sum(personal.filter(x=>x.pago==='efectivo'&&x.fecha>=aA&&x.fecha<=aB),'importe');
+    const disp=r2(entra-pers);
+    const fac=G().filter(x=>x.forma==='Efectivo'&&x.fecha>=dom&&x.fecha<=b&&x.id!==sinId).sort((x,y)=>x.fecha.localeCompare(y.fecha));
+    const pag=fac.filter(x=>x.pagado),pen=fac.filter(x=>!x.pagado);
+    const gastado=sum(pag,'total'),queda=r2(disp-gastado);
+    return {aA,aB,b,entra,pers,disp,pag,pen,gastado,queda,quedara:r2(queda-sum(pen,'total'))}}
+  function renderSobre(){const dom=sobreDom,d=datosSobre(dom),hoyDom=iso(lunes(new Date()));
+    const rel=dom===hoyDom?'Esta semana':dom===masDias(hoyDom,-7)?'La semana pasada':dom===masDias(hoyDom,7)?'La semana que viene':'';
+    $('s-lbl').innerHTML='Del '+fLarga(dom)+' al '+fLarga(d.b)+(rel?'<small>'+rel+'</small>':'');
+    const mal=d.queda<0,pct=d.disp>0?Math.min(100,d.gastado/d.disp*100):(d.gastado?100:0);
+    let run=d.disp;
+    const lista=d.pag.map(x=>{run=r2(run-x.total);return `<div class="item"><div><div class="name">${esc(x.proveedor||x.concepto||x.cat)}</div><div class="meta">${cap(fechaCorta(x.fecha))}${x.concepto&&x.proveedor?' · '+esc(x.concepto):''}${x.ej?' <span class="badge ej">Ejemplo</span>':''}</div></div><div class="price">−${eur(x.total)}<small class="${run<0?'falta':'queda'}">${run<0?'faltan '+eur(-run):'quedan '+eur(run)}</small></div></div>`}).join('')
+      +d.pen.map(x=>`<div class="item"><div><div class="name">${esc(x.proveedor||x.concepto||x.cat)}</div><div class="meta">${cap(fechaCorta(x.fecha))} <span class="badge pend">Por pagar</span></div></div><div class="price">${eur(x.total)}<small>aún no descontado</small></div>${x.ej?'':`<div class="acts"><button data-spag="${x.id}">Marcar pagado</button></div>`}</div>`).join('');
+    $('sobre').innerHTML=`<div class="rows">
+        <div class="row"><span>Cobrado en efectivo la semana anterior <small>(${fLarga(d.aA)} – ${fLarga(d.aB)})</small></span><b>${eur(d.entra)}</b></div>
+        ${d.pers?`<div class="row sub"><span>− gastos personales en efectivo esa semana</span><b>−${eur(d.pers)}</b></div>`:''}
+        <div class="row tot"><span>Para pagar facturas esta semana</span><b>${eur(d.disp)}</b></div>
+        <div class="row"><span>Facturas pagadas en efectivo <small>(${d.pag.length})</small></span><b>${d.gastado?'−':''}${eur(d.gastado)}</b></div>
+      </div>
+      <div><div class="sobre-bar${mal?' mal':''}"><i style="width:${pct.toFixed(1)}%"></i></div><div class="sobre-bar-t"><span>Gastado ${eur(d.gastado)}</span><span>de ${eur(d.disp)}</span></div></div>
+      <div class="sobre-fin${mal?' mal':''}"><span>${mal?'Te falta':'Te queda en el sobre'}</span><strong>${eur(Math.abs(d.queda))}</strong>${d.pen.length?`<small>Si pagas lo pendiente en efectivo (${eur(sum(d.pen,'total'))}), ${d.quedara<0?'te faltarán '+eur(-d.quedara):'te quedarán '+eur(d.quedara)}.</small>`:''}</div>
+      ${lista?`<div class="items">${lista}</div>`:'<div class="empty">Ninguna factura pagada en efectivo esta semana. Al apuntar un gasto, elige «Efectivo» en Forma de pago y se descuenta aquí.</div>'}`;
+    $('sobre').querySelectorAll('[data-spag]').forEach(b=>b.onclick=()=>pagar(b.dataset.spag));
+  }
+  $('s-prev').onclick=()=>{sobreDom=masDias(sobreDom,-7);renderSobre()};
+  $('s-next').onclick=()=>{sobreDom=masDias(sobreDom,7);renderSobre()};
+  // aviso en el formulario de gastos: cuánto queda en el sobre de la semana de ese gasto
+  function quedaTras(o){const f=o.fecha||hoy,d=datosSobre(iso(lunes(deIso(f))),o.id);return {d,tras:r2(d.queda-(o.pagado?o.total:0))}}
+  function pintarSobreForm(total){const el=$('g-sobre');if($('g-forma').value!=='Efectivo'){el.hidden=true;return}
+    const{d,tras}=quedaTras({fecha:$('g-fecha').value,id:editId,pagado:$('g-pag').checked,total:total||0});
+    el.hidden=false;el.classList.toggle('mal',tras<0);
+    el.textContent='En el sobre de esa semana quedan '+eur(d.queda)+(total&&$('g-pag').checked?' · después de esta factura: '+(tras<0?'faltan '+eur(-tras):eur(tras)):'');
+  }
+  ['g-forma','g-fecha','g-pag'].forEach(i=>$(i).addEventListener('change',()=>calcGasto()));
+
   // ---------- gastos ----------
   $('g-cat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
   $('g-cat').addEventListener('change',()=>{if(!editId){$('g-pct').value=CAT_IVA[$('g-cat').value]??21;calcGasto()}autoCarpeta()});
@@ -852,10 +915,10 @@ Usa punto decimal. En "por_iva" pon una entrada por cada tipo de IVA que aparezc
   function calcGasto(){
     if($('g-mix').checked){const desglose=TIPOS_IVA.map(t=>{const base=r2(pn($('g-b'+t).value));return{pct:t,base,iva:r2(base*t/100)}}).filter(d=>d.base);
       const base=r2(desglose.reduce((a,d)=>a+d.base,0)),total=r2(desglose.reduce((a,d)=>a+d.base+d.iva,0));
-      $('g-total').value=total?fmtIn(total):'';$('g-base').textContent=eur(base);$('g-iva').textContent=eur(r2(total-base));return{total,pct:'mixto',base,desglose}}
+      $('g-total').value=total?fmtIn(total):'';$('g-base').textContent=eur(base);$('g-iva').textContent=eur(r2(total-base));pintarSobreForm(total);return{total,pct:'mixto',base,desglose}}
     const total=pn($('g-total').value),pct=+$('g-pct').value;
     const base=baseFoto!=null&&Math.abs(baseFoto.total-total)<0.01?baseFoto.base:r2(total/(1+pct/100));
-    $('g-base').textContent=eur(base);$('g-iva').textContent=eur(r2(total-base));return{total,pct,base}}
+    $('g-base').textContent=eur(base);$('g-iva').textContent=eur(r2(total-base));pintarSobreForm(total);return{total,pct,base}}
   ['g-total','g-pct'].forEach(i=>$(i).addEventListener('input',calcGasto));
   function limpiarGasto(){editId=null;baseFoto=null;$('g-fecha').value=hoy;$('g-ffac').value='';$('g-cat').value=CATS[0];$('g-pct').value=10;['g-con','g-total'].forEach(i=>$(i).value='');setProv('');$('g-forma').value='Transferencia';$('g-pag').checked=true;TIPOS_IVA.forEach(t=>$('g-b'+t).value='');setMix(false);
     $('g-tit').textContent='Nuevo gasto';$('g-guardar').textContent='Guardar gasto';$('g-cancel').hidden=true;$('g-fstat').textContent='';
@@ -873,11 +936,12 @@ Usa punto decimal. En "por_iva" pon una entrada por cada tipo de IVA que aparezc
       catch(e){$('g-fstat').className='fstat err';$('g-fstat').textContent=e&&e.code==='quota_or_state'?'No queda espacio para más fotos. Quita alguna del Archivo y vuelve a probar.':e&&e.code==='too_large'?'El archivo es demasiado grande (máximo 20 MB).':'No se pudo guardar la foto. Vuelve a pulsar «Guardar».';$('g-guardar').disabled=false;return}
     }
     if(o.proveedor&&oculto(o.proveedor))borrar('proveedores',claveProv(o.proveedor)).catch(()=>{});
-    try{await guardar('gastos',o);toast(editId?'Gasto actualizado':(o.foto?'Gasto guardado con su foto en '+NOMC[o.carpeta]:'Gasto guardado'));
+    const sob=o.forma==='Efectivo'&&o.pagado?quedaTras(o).tras:null;
+    try{await guardar('gastos',o);toast((editId?'Gasto actualizado':(o.foto?'Gasto guardado con su foto en '+NOMC[o.carpeta]:'Gasto guardado'))+(sob==null?'':sob<0?' · faltan '+eur(-sob)+' en el sobre':' · quedan '+eur(sob)+' en el sobre'));
       if(vieja&&vieja!==o.foto&&assets)assets.delete(vieja).catch(()=>{});
       limpiarGasto()}catch(e){toast('No se pudo guardar. Revisa la conexión y vuelve a intentarlo.')}
     $('g-guardar').disabled=false};
-  async function pagar(id){const x=gastos.find(g=>g.id===id);if(!x)return;try{await guardar('gastos',{...x,pagado:true});toast('Marcado como pagado')}catch(e){toast('No se pudo guardar.')}}
+  async function pagar(id){const x=gastos.find(g=>g.id===id);if(!x)return;const sob=x.forma==='Efectivo'?quedaTras({...x,pagado:true}).tras:null;try{await guardar('gastos',{...x,pagado:true});toast('Marcado como pagado'+(sob==null?'':sob<0?' · faltan '+eur(-sob)+' en el sobre':' · quedan '+eur(sob)+' en el sobre'))}catch(e){toast('No se pudo guardar.')}}
   // ---------- proveedores: la lista sale de los gastos ya apuntados ----------
   const claveProv=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
   function listaProvs(){const m={};
@@ -1184,7 +1248,7 @@ Usa punto decimal. En "bases" pon una entrada por cada tipo de IVA de la factura
   function render(){
     $('per-lbl').innerHTML=etiqueta();$('plazo').textContent=plazo();
     $('demo').hidden=!vacio();
-    renderResumen();renderCaja();renderGastos();renderBanco();renderPersonal();renderArchivo();
+    renderResumen();renderSobre();renderCaja();renderGastos();renderBanco();renderPersonal();renderArchivo();
   }
 
   // ---------- arranque ----------
